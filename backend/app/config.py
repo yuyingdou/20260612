@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     # Tavily Search
     tavily_api_key: str = ""
 
+    # Feishu (Lark)
+    feishu_app_id: str = ""
+    feishu_app_secret: str = ""
+
     # Database
     database_url: str = "sqlite+aiosqlite:///./storage/aipm.db"
 

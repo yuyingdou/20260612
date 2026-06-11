@@ -216,6 +216,29 @@ export async function deleteDocument(docId: string): Promise<void> {
   if (!res.ok) throw new Error("Failed to delete document");
 }
 
+// ── Feishu Push ──────────────────────────────────────────
+export async function pushContentToFeishu(
+  title: string,
+  content: string,
+  content_type: string = "markdown"
+): Promise<{ success: boolean; doc_id?: string; url?: string }> {
+  const res = await fetch(`${API_BASE}/api/documents/push-to-feishu`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, content, content_type }),
+  });
+  if (!res.ok) throw new Error("推送飞书失败");
+  return res.json();
+}
+
+export async function pushDocumentToFeishu(docId: string): Promise<{ success: boolean; doc_id?: string; url?: string }> {
+  const res = await fetch(`${API_BASE}/api/documents/push-to-feishu/${encodeURIComponent(docId)}`, {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error("推送飞书失败");
+  return res.json();
+}
+
 // ── File Upload ──────────────────────────────────────────
 export async function uploadFile(file: File): Promise<any> {
   const formData = new FormData();

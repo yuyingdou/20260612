@@ -14,6 +14,7 @@ import {
   Folder,
   Eye,
   X,
+  Send,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -22,6 +23,7 @@ import {
   fetchDocuments,
   fetchDocumentContent,
   deleteDocument,
+  pushDocumentToFeishu,
   type DocumentItem,
   type CategoryInfo,
 } from "@/lib/api";
@@ -246,13 +248,29 @@ export default function FilePanel() {
                 <span className="text-xs font-medium text-slate-600 truncate flex-1 mr-2">
                   {selectedDoc.filename}
                 </span>
-                <button
-                  onClick={() => handleDownload(selectedDoc)}
-                  className="text-xs text-indigo-500 hover:text-indigo-600 flex items-center gap-1 shrink-0"
-                >
-                  <Download className="w-3 h-3" />
-                  下载
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={async () => {
+                      try {
+                        const result = await pushDocumentToFeishu(selectedDoc.id);
+                        if (result.url) window.open(result.url, "_blank");
+                      } catch {
+                        alert("推送飞书失败");
+                      }
+                    }}
+                    className="text-xs text-green-600 hover:text-green-700 flex items-center gap-1 shrink-0"
+                  >
+                    <Send className="w-3 h-3" />
+                    推送到飞书
+                  </button>
+                  <button
+                    onClick={() => handleDownload(selectedDoc)}
+                    className="text-xs text-indigo-500 hover:text-indigo-600 flex items-center gap-1 shrink-0"
+                  >
+                    <Download className="w-3 h-3" />
+                    下载
+                  </button>
+                </div>
               </div>
               {/* Content */}
               <div className="markdown-body text-xs">

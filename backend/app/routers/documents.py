@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from app.config import get_settings
+from app.services.feishu import push_to_feishu
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 
@@ -190,3 +191,48 @@ async def delete_document(doc_id: str):
         return {"status": "deleted", "id": doc_id}
     except OSError as e:
         raise HTTPException(status_code=500, detail=f"Failed to delete: {e}")
+
+
+# ── Feishu Push ──────────────────────────────────────────
+class FeishuPushRequest(BaseModel):
+    title: str
+    content: str
+    content_type: str = "markdown"  # 'markdown' or 'html'
+
+
+@router.post("/push-to-feishu")
+async def push_document_to_feishu(req: FeishuPushRequest):
+    """Push a document to Feishu Docs."""
+    result = await push_to_feishu(
+        title=req.title,
+        content=req.content,
+        content_type=req.content_type,
+    )
+    if "error" in result:
+        raise HTTPException(status_code=500, detail=result)
+    return result
+
+
+@router.post("/push-to-feishu/{doc_id:path}")
+async def push_existing_doc_to_feishu(doc_id: str):
+    """Push an existing saved document to Feishu Docs."""
+    fullpath = _get_doc_path(doc_id)
+    ext = os.path.splitext(fullpath)[1].lower()
+    filename = os.path.basename(fullpath)
+
+    try:
+        with open(fullpath, "r", encoding="utf-8") as f:
+            content = f.read()
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=400, detail="Binary files cannot be pushed to Feishu")
+
+    content_type = "html" if ext in (".html", ".htm") else "markdown"
+
+    result = await push_to_feishu(
+        title=filename.rsplit(".", 1)[0],
+        content=content,
+        content_type=content_type,
+    )
+    if "error" in result:
+        raise HTTPException(status_code=500, detail=result)
+    return result

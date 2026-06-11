@@ -7,7 +7,8 @@ import { Message, useAppStore } from "@/lib/store";
 import { renderContentWithSources } from "./SourceIndex";
 import MermaidRenderer, { parseMermaidSegments } from "./MermaidRenderer";
 import { cn } from "@/lib/utils";
-import { Bot, User, ExternalLink, Maximize2, Minimize2 } from "lucide-react";
+import { Bot, User, ExternalLink, Maximize2, Minimize2, Send } from "lucide-react";
+import { pushContentToFeishu } from "@/lib/api";
 
 interface MessageBubbleProps {
   message: Message;
@@ -122,6 +123,25 @@ function looksLikeStreamingHtml(content: string): boolean {
 function HtmlReportView({ content }: { content: string }) {
   const html = extractHtml(content);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [pushing, setPushing] = useState(false);
+  const [pushResult, setPushResult] = useState<string | null>(null);
+
+  const handlePushToFeishu = async () => {
+    setPushing(true);
+    setPushResult(null);
+    try {
+      const title = "洞察报告 - " + new Date().toLocaleDateString("zh-CN");
+      const result = await pushContentToFeishu(title, html, "html");
+      if (result.success && result.url) {
+        setPushResult(result.url);
+      } else {
+        setPushResult("error");
+      }
+    } catch {
+      setPushResult("error");
+    }
+    setPushing(false);
+  };
 
   const iframeEl = (
     <iframe
@@ -141,6 +161,27 @@ function HtmlReportView({ content }: { content: string }) {
           <div className="flex items-center justify-between bg-slate-100 px-4 py-2 border-b border-slate-200">
             <span className="text-xs font-medium text-slate-600">📄 洞察报告</span>
             <div className="flex items-center gap-2">
+              <button
+                onClick={handlePushToFeishu}
+                disabled={pushing}
+                className="flex items-center gap-1 text-xs text-green-600 hover:text-green-700 font-medium disabled:opacity-40"
+              >
+                <Send className="w-3 h-3" />
+                {pushing ? "推送中..." : pushResult && pushResult !== "error" ? "已推送" : "推送到飞书"}
+              </button>
+              {pushResult && pushResult !== "error" && (
+                <a
+                  href={pushResult}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-indigo-500 hover:text-indigo-600"
+                >
+                  打开
+                </a>
+              )}
+              {pushResult === "error" && (
+                <span className="text-xs text-red-500">推送失败</span>
+              )}
               <button
                 onClick={() => setIsFullscreen(true)}
                 className="flex items-center gap-1 text-xs text-indigo-500 hover:text-indigo-600 font-medium"
@@ -173,6 +214,14 @@ function HtmlReportView({ content }: { content: string }) {
             <div className="flex items-center justify-between bg-slate-100 px-5 py-2.5 border-b border-slate-200 shrink-0">
               <span className="text-sm font-semibold text-slate-700">📄 洞察报告 — 全屏预览</span>
               <div className="flex items-center gap-3">
+                <button
+                  onClick={handlePushToFeishu}
+                  disabled={pushing}
+                  className="flex items-center gap-1 text-xs text-green-600 hover:text-green-700 font-medium disabled:opacity-40"
+                >
+                  <Send className="w-3 h-3" />
+                  {pushing ? "推送中..." : "推送到飞书"}
+                </button>
                 <button
                   onClick={() => {
                     const blob = new Blob([html], { type: "text/html" });
